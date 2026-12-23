@@ -25,6 +25,14 @@ class ShopCubit extends Cubit<ShopState> {
   final FirebaseService? remote;
   ShopCubit(this.preferences, {this.remote}): super(_restore(preferences));
 
+  Future<void> loadRemote() async {
+    if (remote == null) return;
+    try {
+      final results = await Future.wait([remote!.loadFavorites(), remote!.loadCart(), remote!.loadProfile()]);
+      emit(state.copyWith(favorites: results[0] as List<Product>, cart: results[1] as List<CartItem>, name: (results[2] as Map<String, String>)['name'], phone: (results[2] as Map<String, String>)['phone']));
+    } catch (_) {}
+  }
+
   static ShopState _restore(SharedPreferences pref) {
     List<T> read<T>(String key, T Function(Map<String, dynamic>) parse) {
       try {
@@ -79,5 +87,10 @@ class ShopCubit extends Cubit<ShopState> {
   void saveProfile(String name, String phone) {
     emit(state.copyWith(name:name, phone:phone));
     preferences.setString('name', name); preferences.setString('phone', phone);
+    remote?.saveProfile(name: name, phone: phone);
+  }
+  void clearUserData() {
+    emit(state.copyWith(favorites: const [], cart: const [], name: '', phone: ''));
+    preferences.remove('favorites'); preferences.remove('cart'); preferences.remove('name'); preferences.remove('phone');
   }
 }

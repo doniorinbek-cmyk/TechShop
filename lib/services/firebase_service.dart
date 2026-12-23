@@ -34,6 +34,9 @@ class FirebaseService {
     await _collection(user.uid, 'cart').doc('${item.product.id}').set({..._product(item.product), 'quantity': item.quantity});
   }
   Future<void> removeCart(int id) async { final user = auth.currentUser; if (user != null) await _collection(user.uid, 'cart').doc('$id').delete(); }
+  Future<List<Product>> loadFavorites() async { final user = auth.currentUser; if (user == null) return []; final snap = await _collection(user.uid, 'favorites').get(); return snap.docs.map((d) => Product.fromJson({'id': int.tryParse(d.id) ?? 0, ...d.data(), 'thumbnail': d.data()['image'] ?? ''})).toList(); }
+  Future<List<CartItem>> loadCart() async { final user = auth.currentUser; if (user == null) return []; final snap = await _collection(user.uid, 'cart').get(); return snap.docs.map((d) { final data = d.data(); return CartItem(Product.fromJson({'id': int.tryParse(d.id) ?? 0, ...data, 'thumbnail': data['image'] ?? ''}), (data['quantity'] as num?)?.toInt() ?? 1); }).toList(); }
+  Future<Map<String, String>> loadProfile() async { final user = auth.currentUser; if (user == null) return {}; final snap = await db.collection('users').doc(user.uid).get(); final data = snap.data() ?? {}; return {'name': data['name'] as String? ?? '', 'phone': data['phone'] as String? ?? ''}; }
   Future<String?> registerMessaging() async {
     await messaging.requestPermission();
     final token = await messaging.getToken();

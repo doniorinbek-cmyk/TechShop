@@ -74,5 +74,5 @@ class TechShopApp extends StatelessWidget {
 
 class _AuthGate extends StatelessWidget {
   const _AuthGate();
-  @override Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthState>(builder: (_, state) => state.status == AuthStatus.signedIn ? const HomeScreen() : const AuthScreen());
+  @override Widget build(BuildContext context) => BlocListener<AuthCubit, AuthState>(listener: (context, state) { if (state.status == AuthStatus.signedIn) context.read<ShopCubit>().loadRemote(); if (state.status == AuthStatus.signedOut) context.read<ShopCubit>().clearUserData(); }, child: BlocBuilder<AuthCubit, AuthState>(builder: (_, state) => state.status == AuthStatus.signedIn ? const HomeScreen() : const AuthScreen()));
 }

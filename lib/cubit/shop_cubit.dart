@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
+import '../services/firebase_service.dart';
 
 class ShopState {
   final List<Product> favorites;
@@ -21,7 +22,8 @@ class ShopState {
 }
 class ShopCubit extends Cubit<ShopState> {
   final SharedPreferences preferences;
-  ShopCubit(this.preferences): super(_restore(preferences));
+  final FirebaseService? remote;
+  ShopCubit(this.preferences, {this.remote}): super(_restore(preferences));
 
   static ShopState _restore(SharedPreferences pref) {
     List<T> read<T>(String key, T Function(Map<String, dynamic>) parse) {
@@ -42,6 +44,7 @@ class ShopCubit extends Cubit<ShopState> {
     if (state.isFavorite(p.id)) { items.removeWhere((x) => x.id == p.id); } else { items.add(p); }
     emit(state.copyWith(favorites: items));
     preferences.setString('favorites', jsonEncode(items.map((x) => x.toJson()).toList()));
+    remote?.setFavorite(p, !state.isFavorite(p.id));
   }
   void add(Product p) {
     final index = state.cart.indexWhere((x) => x.product.id == p.id);
@@ -49,15 +52,18 @@ class ShopCubit extends Cubit<ShopState> {
     if (index < 0) { items.add(CartItem(p,1)); }
     else { items[index] = CartItem(p, items[index].quantity + 1); }
     _cart(items);
+    remote?.setCart(items.last);
   }
   void setQuantity(int id, int count) {
     final items = [...state.cart];
     final index = items.indexWhere((x) => x.product.id == id);
     if (index < 0) return;
+    final current = items[index];
     if (count <= 0) { items.removeAt(index); } else {
       items[index] = CartItem(items[index].product, count);
     }
     _cart(items);
+    if (count <= 0) { remote?.removeCart(id); } else { remote?.setCart(CartItem(current.product, count)); }
   }
   void _cart(List<CartItem> items) {
     emit(state.copyWith(cart: items));

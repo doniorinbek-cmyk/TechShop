@@ -33,8 +33,9 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds:10),
       receiveTimeout: const Duration(seconds:15)));
+  final firebaseService = firebaseReady ? FirebaseService() : null;
   final providers = <BlocProvider>[ 
-    BlocProvider(create: (_) => ShopCubit(prefs)),
+    BlocProvider(create: (_) => ShopCubit(prefs, remote: firebaseService)),
     BlocProvider(create: (_) => CatalogCubit(ProductRepository(ApiService(dio)))..load()),
     if (firebaseReady) BlocProvider(create: (_) => AuthCubit(FirebaseService())),
   ];

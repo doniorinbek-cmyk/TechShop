@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+.idea/
+android/.gradle/
+android/local.properties
+android/app/google-services.json
+ios/Flutter/Generated.xcconfig
+*.iml

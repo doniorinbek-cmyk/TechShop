@@ -1,0 +1,35 @@
+// Draft for phase 2. Test with Firebase Emulator before deployment.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function validProduct() {
+      return request.resource.data.title is string &&
+        request.resource.data.price is number && request.resource.data.price >= 0 &&
+        request.resource.data.image is string;
+    }
+    match /users/{uid} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) &&
+        request.resource.data.keys().hasOnly(['name','email','phone','createdAt','fcmToken']) &&
+        request.resource.data.name is string &&
+        request.resource.data.phone is string &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.createdAt is timestamp;
+      allow update: if owner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','fcmToken']) &&
+        request.resource.data.name is string && request.resource.data.phone is string;
+      match /favorites/{productId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validProduct() &&
+          request.resource.data.keys().hasOnly(['title','price','image']);
+      }
+      match /cart/{productId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validProduct() &&
+          request.resource.data.keys().hasOnly(['title','price','image','quantity']) &&
+          request.resource.data.quantity is int && request.resource.data.quantity > 0;
+      }
+    }
+  }
+}
